@@ -194,6 +194,9 @@ read_manifest() {
 version="$(read_manifest version)"
 package_sha="$(read_manifest sha256)"
 gateway_base_url="$(read_manifest gatewayBaseUrl)"
+if [[ "${gateway_base_url%/}" == "https://agents.berkshiregrey.com/v4/ai-gateway" ]]; then
+  gateway_base_url="https://agents-gateway.berkshiregrey.com/ai-gateway"
+fi
 package_url="${manifest_url%/manifest.json}/versions/${version}/package.zip"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]] || {
   echo "Invalid BG AI Gateway package version." >&2
@@ -306,7 +309,7 @@ supports_websockets = false
 
 [model_providers.bg_ai_gateway.auth]
 command = "/bin/sh"
-args = ["-c", "printenv \"\$1\"", "bga-codex-auth", "BG_AI_GATEWAY_API_KEY"]
+args = ["-c", '''cat "\$HOME/.config/bg-ai-gateway/api-key"''']
 EOF
 /usr/bin/install -m 0644 "$temp_root/config.toml" "$config_path"
 

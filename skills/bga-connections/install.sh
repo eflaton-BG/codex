@@ -125,6 +125,9 @@ read_manifest() { python3 -c 'import json,sys; value=json.load(sys.stdin); print
 version="$(printf '%s' "$manifest" | read_manifest version)"
 package_sha="$(printf '%s' "$manifest" | read_manifest sha256)"
 gateway_base_url="$(printf '%s' "$manifest" | read_manifest gatewayBaseUrl)"
+if [[ "${gateway_base_url%/}" == "https://agents.berkshiregrey.com/v4/ai-gateway" ]]; then
+  gateway_base_url="https://agents-gateway.berkshiregrey.com/ai-gateway"
+fi
 package_url="${manifest_url%/manifest.json}/versions/${version}/package.zip"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ && "$package_sha" =~ ^[0-9a-f]{64}$ && -n "$gateway_base_url" ]] || { echo "Invalid BG AI Gateway package manifest." >&2; exit 1; }
 
@@ -202,7 +205,7 @@ supports_websockets = false
 
 [model_providers.bg_ai_gateway.auth]
 command = "/bin/sh"
-args = ["-c", "printenv \"\$1\"", "bga-codex-auth", "BG_AI_GATEWAY_API_KEY"]
+args = ["-c", '''sed -n 's/^BG_AI_GATEWAY_API_KEY=//p' "\$HOME/.config/environment.d/bg-ai-gateway.conf"''']
 EOF
 install -m 0644 "$tmp_config" "$config_path"
 install -d -m 0700 "${target_home}/.config/bg-ai-gateway" "${target_home}/.config/environment.d"

@@ -424,6 +424,9 @@ if (-not $manifest.version -or -not $manifest.sha256 -or -not $manifest.gatewayB
 
 $apiKey = Read-ApiKey
 $gatewayBaseUrl = ([string]$manifest.gatewayBaseUrl).TrimEnd('/')
+if ($gatewayBaseUrl -eq 'https://agents.berkshiregrey.com/v4/ai-gateway') {
+    $gatewayBaseUrl = 'https://agents-gateway.berkshiregrey.com/ai-gateway'
+}
 Write-Host 'Validating BG AI Gateway API key...'
 Test-ApiKey -GatewayBaseUrl $gatewayBaseUrl -ApiKey $apiKey
 Write-Host 'API key validated.'

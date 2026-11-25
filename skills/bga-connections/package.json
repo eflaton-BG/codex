@@ -1,6 +1,6 @@
 {
   "name": "bga-connections",
-  "version": "1.5.12",
+  "version": "1.5.13",
   "supportedPlatforms": [
     "linux",
     "macos",

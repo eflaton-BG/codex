@@ -1,0 +1,3 @@
+interface:
+  display_name: "Outlook + Zoom Scheduler"
+  short_description: "Find Outlook meeting times and rooms; schedule with Zoom"

@@ -9,24 +9,39 @@ from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from threading import Event
+from uuid import UUID
 
 import prepare
 
 
+def permits_index_search(payload):
+    """Require the enabled POST index-search route under the default read scope."""
+    if payload.get("callable") is not True or payload.get("status") != "connected":
+        return False
+    return any(
+        endpoint.get("enabled") is True
+        and endpoint.get("method") == "POST"
+        and endpoint.get("path") == "/{index}/_search"
+        for product in payload.get("products", [])
+        if product.get("enabled") is True and product.get("product") == "default"
+        for category in product.get("categories", [])
+        if category.get("enabled") is True and category.get("category") == "read"
+        for endpoint in category.get("endpoints", [])
+    )
+
+
 def connection_id():
-    connection = next(
+    entries = [
         entry for entry in prepare.cli("list")
         if entry.get("connectionRef") == "elastic:washington"
-    )
-    identifier = connection["connectionId"]
-    permissions = prepare.cli("permissions", identifier)
-    enabled = [
-        child for group in permissions.get("permissions", [])
-        for child in group.get("children", []) if child.get("enabled")
+        and entry.get("status") == "connected" and entry.get("callable") is True
     ]
-    if not permissions.get("callable") or not any(
-        child.get("path") == "/{index}/_search" for child in enabled
-    ):
+    if len(entries) != 1:
+        raise RuntimeError("Expected one connected Washington Elasticsearch entry")
+    identifier = entries[0]["connectionId"]
+    UUID(identifier)
+    permissions = prepare.cli("permissions", identifier)
+    if permissions.get("connectionId") != identifier or not permits_index_search(permissions):
         raise RuntimeError("Washington index-search permission unavailable")
     return identifier
 

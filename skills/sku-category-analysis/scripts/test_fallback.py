@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,6 +12,38 @@ import fallback
 
 
 class FallbackTests(unittest.TestCase):
+    def test_connection_checks_exact_enabled_read_route_on_selected_uuid(self):
+        identifier = "12345678-1234-4123-8123-123456789abc"
+        entry = {
+            "connectionRef": "elastic:washington", "connectionId": identifier,
+            "status": "connected", "callable": True,
+        }
+        endpoint = {"enabled": True, "method": "POST", "path": "/{index}/_search"}
+        category = {"enabled": True, "category": "read", "endpoints": [endpoint]}
+        product = {"enabled": True, "product": "default", "categories": [category]}
+        permissions = {**entry, "products": [product]}
+        with patch.object(fallback.prepare, "cli", side_effect=[[entry], permissions]) as cli:
+            self.assertEqual(fallback.connection_id(), identifier)
+        self.assertEqual([call.args for call in cli.call_args_list],
+                         [("list",), ("permissions", identifier)])
+
+        for key, value in (("enabled", False), ("method", "GET"), ("path", "/_search")):
+            denied = deepcopy(permissions)
+            denied["products"][0]["categories"][0]["endpoints"][0][key] = value
+            with self.subTest(key=key), patch.object(
+                fallback.prepare, "cli", side_effect=[[entry], denied],
+            ), self.assertRaisesRegex(RuntimeError, "permission unavailable"):
+                fallback.connection_id()
+
+        for denied in (
+            {**permissions, "connectionId": "other"},
+            {**permissions, "products": [{**product, "enabled": False}]},
+            {**permissions, "products": [{**product, "categories": [{**category, "category": "write"}]}]},
+        ):
+            with patch.object(fallback.prepare, "cli", side_effect=[[entry], denied]), \
+                    self.assertRaisesRegex(RuntimeError, "permission unavailable"):
+                fallback.connection_id()
+
     def test_retry_replaces_unvalidated_pending_response(self):
         """A failed response must not prevent a subsequent validated retry."""
         work = Path(tempfile.mkdtemp(prefix="frontier-fallback-test-"))

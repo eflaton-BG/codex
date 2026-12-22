@@ -1,0 +1,4 @@
+interface:
+  display_name: "Monday SW Standup"
+  short_description: "Prepare the RPS/RSPS Monday software briefing"
+  default_prompt: "Use $monday-sw-standup to prepare the next Monday software team deck. Propose slide 2 and ask which supplemental slide sets to carry forward."

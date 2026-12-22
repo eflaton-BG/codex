@@ -118,6 +118,18 @@ in the location. Do not label the event as a native Microsoft online meeting;
 Microsoft Graph's native online-meeting provider does not represent this Zoom
 link.
 
+## Format Outlook invitations
+
+For this organizer, default to Aptos 12 pt, black, unless requested otherwise.
+Use `contentType: HTML` and apply this inline style to the body wrapper and
+each list item, rather than relying on the mail client's defaults:
+
+`font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calibri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)`
+
+Use compact `<div>` blocks with `<div><br></div>` between sections and zero
+top and bottom margins on lists. Keep links clickable and preserve any Zoom
+footer's own styling. Verify the returned HTML retains the font and size.
+
 ## Create and verify the Outlook event
 
 After approval, create the event with Outlook `POST /me/events`:
